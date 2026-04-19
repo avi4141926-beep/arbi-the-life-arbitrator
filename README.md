@@ -1,6 +1,6 @@
 # Secure File Manager
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/avi4141926-beep/arbi-the-life-arbitrator)
 
 A production-ready full-stack application built with **React**, **Convex**, and **Cloudflare Workers**. Features secure user authentication (email/password with OTP verification, anonymous login), file upload/storage/management, responsive UI with dark mode, and seamless edge deployment.
 
@@ -88,7 +88,7 @@ bun run dev
 
 Deploy to Cloudflare in **minutes** (zero-config):
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/avi4141926-beep/arbi-the-life-arbitrator)
 
 ### Steps
 1. **Backend** (Convex): `bun run backend:deploy`
