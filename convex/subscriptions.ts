@@ -17,7 +17,6 @@ export const seed = mutation({
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Unauthorized");
-    // Check if user already has subscriptions to avoid duplicates
     const existing = await ctx.db
       .query("subscriptions")
       .withIndex("by_userId", (q) => q.eq("userId", userId))
@@ -85,6 +84,7 @@ export const cancel = mutation({
     if (!subscription || subscription.userId !== userId) {
       throw new Error("Subscription not found");
     }
-    await ctx.db.patch(args.id, { status: "cancelled" });
+    // Set to 'pending' to reflect processing state as per phase 3 requirement
+    await ctx.db.patch(args.id, { status: "pending" });
   },
 });
