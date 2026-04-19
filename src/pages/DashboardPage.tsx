@@ -1,12 +1,30 @@
 import React, { useMemo } from "react";
 import { motion } from "framer-motion";
-import { TrendingUp, Wallet, ArrowUpRight } from "lucide-react";
+import { TrendingUp, Wallet, ArrowUpRight, Search } from "lucide-react";
 import { SubscriptionCard } from "@/components/SubscriptionCard";
-import { MOCK_SUBSCRIPTIONS } from "@/lib/mockData";
+import { useQuery } from "convex/react";
+import { api } from "@convex/_generated/api";
+import { Skeleton } from "@/components/ui/skeleton";
 export function DashboardPage() {
+  const subscriptions = useQuery(api.subscriptions.list);
   const totalAnnualSavings = useMemo(() => {
-    return MOCK_SUBSCRIPTIONS.reduce((sum, sub) => sum + sub.monthlyPrice * 12, 0);
-  }, []);
+    if (!subscriptions) return 0;
+    return subscriptions
+      .filter(sub => sub.status !== "cancelled")
+      .reduce((sum, sub) => sum + sub.monthlyPrice * 12, 0);
+  }, [subscriptions]);
+  if (subscriptions === undefined) {
+    return (
+      <div className="space-y-12">
+        <Skeleton className="h-64 w-full rounded-3xl" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-80 w-full rounded-2xl" />
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="space-y-12">
       {/* Savings Counter Section */}
@@ -25,7 +43,7 @@ export function DashboardPage() {
             </h2>
             <div className="flex items-baseline gap-2">
               <span className="text-6xl md:text-8xl font-black text-emerald-500 tracking-tighter">
-                ${totalAnnualSavings.toLocaleString()}
+                ${totalAnnualSavings.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
               </span>
             </div>
           </div>
@@ -36,7 +54,7 @@ export function DashboardPage() {
               </div>
               <ArrowUpRight className="w-5 h-5 text-white/40" />
             </div>
-            <h4 className="font-bold text-xl mb-1">{MOCK_SUBSCRIPTIONS.length} Services</h4>
+            <h4 className="font-bold text-xl mb-1">{subscriptions.length} Services</h4>
             <p className="text-sm text-white/60">Identify unnecessary recurring payments and trigger the Kill Switch.</p>
           </div>
         </div>
@@ -51,18 +69,28 @@ export function DashboardPage() {
             Real-time Scan Results
           </span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {MOCK_SUBSCRIPTIONS.map((sub, idx) => (
-            <motion.div
-              key={sub.id}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: idx * 0.1 }}
-            >
-              <SubscriptionCard subscription={sub} />
-            </motion.div>
-          ))}
-        </div>
+        {subscriptions.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 text-center space-y-4 border-2 border-dashed rounded-3xl">
+            <Search className="w-12 h-12 text-muted-foreground/40" />
+            <div>
+              <p className="font-bold text-xl">No subscriptions found</p>
+              <p className="text-muted-foreground">We couldn't find any recurring charges in your receipts.</p>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {subscriptions.map((sub, idx) => (
+              <motion.div
+                key={sub._id}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: idx * 0.05 }}
+              >
+                <SubscriptionCard subscription={sub} />
+              </motion.div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

@@ -3,8 +3,24 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, Receipt, ShieldCheck, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
+import { useAuthActions } from "@convex-dev/auth/react";
+import { useConvexAuth } from "convex/react";
 export function HomePage() {
   const navigate = useNavigate();
+  const { signIn } = useAuthActions();
+  const { isAuthenticated, isLoading } = useConvexAuth();
+  const handleStart = async () => {
+    if (isLoading) return;
+    if (!isAuthenticated) {
+      try {
+        await signIn("anonymous");
+      } catch (error) {
+        console.error("Auth failed:", error);
+        return;
+      }
+    }
+    navigate("/scan");
+  };
   return (
     <div className="relative overflow-hidden">
       {/* Hero Content */}
@@ -33,9 +49,10 @@ export function HomePage() {
           <Button
             size="lg"
             className="w-full sm:w-auto h-16 px-8 text-lg font-bold rounded-2xl bg-primary hover:scale-105 transition-transform"
-            onClick={() => navigate("/scan")}
+            onClick={handleStart}
+            disabled={isLoading}
           >
-            Connect and start scanning <ArrowRight className="ml-2 w-5 h-5" />
+            {isLoading ? "Starting up..." : "Connect and start scanning"} <ArrowRight className="ml-2 w-5 h-5" />
           </Button>
         </motion.div>
         {/* Feature Grid */}
