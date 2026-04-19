@@ -3,8 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Progress } from "@/components/ui/progress";
 import { Search } from "lucide-react";
-import { useMutation } from "convex/react";
-import { api } from "@convex/_generated/api";
 const SCAN_MESSAGES = [
   "Connecting to your encrypted data...",
   "Scanning receipts from the last 12 months...",
@@ -18,8 +16,6 @@ export function ScanningPage() {
   const [currentStep, setCurrentStep] = useState(0);
   const [progress, setProgress] = useState(0);
   const navigate = useNavigate();
-  const seedMutation = useMutation(api.subscriptions.seed);
-  const [hasSeeded, setHasSeeded] = useState(false);
   useEffect(() => {
     const totalDuration = 7000; // 7 seconds
     const intervalTime = totalDuration / SCAN_MESSAGES.length;
@@ -36,6 +32,7 @@ export function ScanningPage() {
       setProgress((prev) => {
         if (prev >= 100) {
           clearInterval(progressInterval);
+          setTimeout(() => navigate("/dashboard"), 500);
           return 100;
         }
         return prev + 1;
@@ -45,21 +42,7 @@ export function ScanningPage() {
       clearInterval(stepInterval);
       clearInterval(progressInterval);
     };
-  }, []);
-  useEffect(() => {
-    if (progress >= 80 && !hasSeeded) {
-      setHasSeeded(true);
-      seedMutation().catch(err => console.error("Seeding failed", err));
-    }
-  }, [progress, hasSeeded, seedMutation]);
-  useEffect(() => {
-    if (progress === 100) {
-      const timer = setTimeout(() => {
-        navigate("/dashboard");
-      }, 800);
-      return () => clearTimeout(timer);
-    }
-  }, [progress, navigate]);
+  }, [navigate]);
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center max-w-xl mx-auto text-center px-4">
       <motion.div

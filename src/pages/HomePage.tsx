@@ -1,149 +1,75 @@
-// Home page of the app, Currently a demo page for demonstration.
-// Please rewrite this file to implement your own logic. Do not replace or delete it, simply rewrite this HomePage.tsx file.
-import { useEffect, useState, useMemo } from 'react'
-import { Sparkles } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { ThemeToggle } from '@/components/ThemeToggle'
-import { Toaster, toast } from '@/components/ui/sonner'
-
-// Convex Auth block
-import { Authenticated, Unauthenticated, useQuery } from "convex/react";
-import { api } from "../../convex/_generated/api";
-import { SignInForm } from "../components/SignInForm";
-import { SignOutButton } from "../components/SignOutButton";
-import { TemplateDemo, HAS_TEMPLATE_DEMO } from '@/components/TemplateDemo';
-
-//import { useQuery, useMutation } from 'convex/react';
-//import { api } from '@convex/_generated/api';
-
-// Timer store: independent slice with a clear, minimal API, for demonstration
-function formatDuration(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const m = Math.floor(total / 60)
-  const s = total % 60
-  return `${m}:${s.toString().padStart(2, '0')}`
-}
-
+import React from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowRight, Receipt, ShieldCheck, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { motion } from "framer-motion";
 export function HomePage() {
-  // Select only what is needed to avoid unnecessary re-renders
-  const [coins, setCoins] = useState(0)
-  const [isRunning, setIsRunning] = useState(false)
-  const [startedAt, setStartedAt] = useState<number | null>(null)
-  const [elapsedMs, setElapsedMs] = useState(0)
-
-  useEffect(() => {
-    if (!isRunning || startedAt === null) return
-
-    const t = setInterval(() => {
-      setElapsedMs(Date.now() - startedAt)
-    }, 250)
-
-    return () => clearInterval(t)
-  }, [isRunning, startedAt])
-
-  const formatted = useMemo(() => formatDuration(elapsedMs), [elapsedMs])
-
-  const onPleaseWait = () => {
-    setCoins((c) => c + 1)
-
-    if (!isRunning) {
-      // Resume from the current elapsed time
-      setStartedAt(Date.now() - elapsedMs)
-      setIsRunning(true)
-      toast.success('Building your app…', {
-        description: "Hang tight, we're setting everything up.",
-      })
-      return
-    } 
-
-      setIsRunning(false)
-      toast.info('Taking a short pause', {
-        description: 'We\'ll continue shortly.',
-      })
-  }
-
-  const onReset = () => {
-    setCoins(0)
-    setIsRunning(false)
-    setStartedAt(null)
-    setElapsedMs(0)
-    toast('Reset complete')
-  }
-
-  const onAddCoin = () => {
-    setCoins((c) => c + 1)
-    toast('Coin added')
-  }
-
-  const loggedInUser = useQuery(api.auth.loggedInUser)
-
+  const navigate = useNavigate();
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4 overflow-hidden relative">
-        <ThemeToggle />
-        <SignOutButton />
-        <div className="absolute inset-0 bg-gradient-rainbow opacity-10 dark:opacity-20 pointer-events-none" />
-        <div className="text-center space-y-8 relative z-10 animate-fade-in w-full">
-          <div className="flex justify-center">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-primary flex items-center justify-center shadow-primary floating">
-              <Sparkles className="w-8 h-8 text-white rotating" />
-            </div>
-          </div>
-          <Authenticated>
-            <p className="text-xl text-secondary">
-              Welcome back, {loggedInUser?.email ?? "friend"}!
-            </p>
-          </Authenticated>
-          <Unauthenticated>
-            <p className="text-xl text-secondary">Sign in to get started</p>
-          </Unauthenticated>
-          <h1 className="text-5xl md:text-7xl font-display font-bold text-balance leading-tight">
-            Creating your <span className="text-gradient">app</span>
+    <div className="relative overflow-hidden">
+      {/* Hero Content */}
+      <div className="text-center max-w-3xl mx-auto space-y-8 py-12 md:py-20">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider mb-6">
+            <Zap className="w-3 h-3 fill-current" /> Stop wasting money
+          </span>
+          <h1 className="text-display font-bold tracking-tight mb-6">
+            The Kill Switch for <span className="text-gradient">Phantom</span> Subscriptions
           </h1>
-          <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto text-pretty">
-            Your application would be ready soon.
+          <p className="text-body max-w-2xl mx-auto text-xl mb-10">
+            Arbi deep-scans your receipts to find unused, forgotten, and double-charged subscriptions. Cancel them with a single click.
           </p>
-          {HAS_TEMPLATE_DEMO ? (
-            <div className="max-w-5xl mx-auto text-left">
-              <TemplateDemo />
+        </motion.div>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.2, duration: 0.4 }}
+          className="flex flex-col sm:flex-row items-center justify-center gap-4"
+        >
+          <Button
+            size="lg"
+            className="w-full sm:w-auto h-16 px-8 text-lg font-bold rounded-2xl bg-primary hover:scale-105 transition-transform"
+            onClick={() => navigate("/scan")}
+          >
+            Connect and start scanning <ArrowRight className="ml-2 w-5 h-5" />
+          </Button>
+        </motion.div>
+        {/* Feature Grid */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.4, duration: 0.8 }}
+          className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-16"
+        >
+          <div className="flex flex-col items-center p-6 rounded-2xl bg-muted/50 border border-transparent hover:border-border transition-colors">
+            <div className="w-12 h-12 rounded-xl bg-background flex items-center justify-center shadow-sm mb-4">
+              <Receipt className="w-6 h-6 text-primary" />
             </div>
-          ) : (
-            <>
-              <div className="flex justify-center gap-4">
-                <Button 
-                  size="lg"
-                  onClick={onPleaseWait}
-                  className="btn-gradient px-8 py-4 text-lg font-semibold hover:-translate-y-0.5 transition-all duration-200"
-                  aria-live="polite"
-                >
-                  Please Wait
-                </Button>
-              </div>
-              <div className="flex items-center justify-center gap-6 text-sm text-muted-foreground">
-                <div>
-                  Time elapsed: <span className="font-medium tabular-nums text-foreground">{formatted}</span>
-                </div>
-                <div>
-                  Coins: <span className="font-medium tabular-nums text-foreground">{coins}</span>
-                </div>
-              </div>
-              <div className="flex justify-center gap-2">
-                <Button variant="outline" size="sm" onClick={onReset}>
-                  Reset
-                </Button>
-                <Button variant="outline" size="sm" onClick={onAddCoin}>
-                  Add Coin
-                </Button>
-              </div>
-            </>
-          )}
-        </div>
-        <Unauthenticated>
-          <SignInForm />
-        </Unauthenticated>
-        <footer className="absolute bottom-8 text-center text-muted-foreground/80">
-          <p>Built with love at Andromo</p>
-        </footer>
-        <Toaster richColors closeButton />
+            <h3 className="font-bold mb-2">Deep Receipt Scan</h3>
+            <p className="text-sm text-muted-foreground">Automated parsing of digital receipts from the last 12 months.</p>
+          </div>
+          <div className="flex flex-col items-center p-6 rounded-2xl bg-muted/50 border border-transparent hover:border-border transition-colors">
+            <div className="w-12 h-12 rounded-xl bg-background flex items-center justify-center shadow-sm mb-4">
+              <Zap className="w-6 h-6 text-emerald-500" />
+            </div>
+            <h3 className="font-bold mb-2">One-Click Kill</h3>
+            <p className="text-sm text-muted-foreground">No phone calls. No waiting. We handle the cancellation emails for you.</p>
+          </div>
+          <div className="flex flex-col items-center p-6 rounded-2xl bg-muted/50 border border-transparent hover:border-border transition-colors">
+            <div className="w-12 h-12 rounded-xl bg-background flex items-center justify-center shadow-sm mb-4">
+              <ShieldCheck className="w-6 h-6 text-blue-500" />
+            </div>
+            <h3 className="font-bold mb-2">Bank-Grade Privacy</h3>
+            <p className="text-sm text-muted-foreground">ReadOnly access. We never store your passwords or full email content.</p>
+          </div>
+        </motion.div>
       </div>
-  )
+      {/* Decorative Background Elements */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[600px] bg-primary/5 blur-[120px] rounded-full -z-10" />
+    </div>
+  );
 }

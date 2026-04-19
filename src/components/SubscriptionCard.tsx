@@ -3,49 +3,30 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Calendar, Trash2, CheckCircle2, Loader2, AlertTriangle } from "lucide-react";
+import { Calendar, Trash2, CheckCircle2, Loader2 } from "lucide-react";
 import { format } from "date-fns";
-import { useMutation } from "convex/react";
-import { api } from "@convex/_generated/api";
-import { Doc } from "@convex/_generated/dataModel";
-import confetti from "canvas-confetti";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-export function SubscriptionCard({ subscription }: { subscription: Doc<"subscriptions"> }) {
-  const cancelMutation = useMutation(api.subscriptions.cancel);
-  const [isKilling, setIsKilling] = useState(false);
-  const handleCancel = async () => {
-    setIsKilling(true);
-    try {
-      await cancelMutation({ id: subscription._id });
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 },
-        colors: ["#ef4444", "#ffffff", "#0f172a"]
+export interface Subscription {
+  id: string;
+  name: string;
+  monthlyPrice: number;
+  nextBillingDate: Date;
+  category: string;
+  logo: string;
+}
+export function SubscriptionCard({ subscription }: { subscription: Subscription }) {
+  const [status, setStatus] = useState<"active" | "pending" | "cancelled">("active");
+  const handleCancel = () => {
+    setStatus("pending");
+    // Simulate API delay
+    setTimeout(() => {
+      setStatus("cancelled");
+      toast.success(`${subscription.name} cancellation triggered!`, {
+        description: "We've sent the cancellation request email for you.",
       });
-      toast.success(`${subscription.name} cancellation sequence initiated!`, {
-        description: "We are reaching out to the vendor to finalize the cancellation.",
-      });
-    } catch (error) {
-      console.error("Cancellation error:", error);
-      toast.error("Failed to trigger Kill Switch. Please try again.");
-    } finally {
-      setIsKilling(false);
-    }
+    }, 2000);
   };
-  const isCancelled = subscription.status === "cancelled";
-  const isPending = subscription.status === "pending";
-  const isBusy = isKilling || isPending;
+  const isCancelled = status === "cancelled";
+  const isPending = status === "pending";
   return (
     <Card className={`relative overflow-hidden transition-all duration-300 ${isCancelled ? "opacity-60 bg-muted grayscale" : "hover:shadow-xl hover:-translate-y-1"}`}>
       <CardHeader className="flex flex-row items-center gap-4 pb-2">
@@ -62,11 +43,8 @@ export function SubscriptionCard({ subscription }: { subscription: Doc<"subscrip
             {subscription.category}
           </p>
         </div>
-        <Badge 
-          variant={isCancelled ? "secondary" : isPending ? "outline" : "outline"} 
-          className={`h-6 capitalize ${isPending ? "animate-pulse border-amber-500 text-amber-500" : ""}`}
-        >
-          {isPending ? "Processing" : subscription.status}
+        <Badge variant={isCancelled ? "secondary" : "outline"} className="h-6">
+          {status}
         </Badge>
       </CardHeader>
       <CardContent className="pt-4 space-y-4">
@@ -76,59 +54,36 @@ export function SubscriptionCard({ subscription }: { subscription: Doc<"subscrip
           </div>
           <div className="text-right">
             <div className="text-[10px] uppercase font-bold text-muted-foreground">Annual Cost</div>
-            <div className="font-bold text-emerald-500">${(subscription.monthlyPrice * 12).toLocaleString()}</div>
+            <div className="font-bold text-emerald-500">${subscription.monthlyPrice * 12}</div>
           </div>
         </div>
         <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/40 p-2 rounded-lg">
           <Calendar className="w-4 h-4" />
-          <span>Next Billing: {format(new Date(subscription.nextBillingDate), "MMM d, yyyy")}</span>
+          <span>Next Billing: {format(subscription.nextBillingDate, "MMM d, yyyy")}</span>
         </div>
       </CardContent>
       <CardFooter className="pt-2">
         {isCancelled ? (
           <Button disabled className="w-full h-12 bg-emerald-500/20 text-emerald-700 font-bold border-none">
-            <CheckCircle2 className="w-4 h-4 mr-2" /> Cancellation Sent
-          </Button>
-        ) : isPending ? (
-          <Button disabled variant="outline" className="w-full h-12 font-bold animate-pulse">
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Pending Approval
+            <CheckCircle2 className="w-4 h-4 mr-2" /> Cancellation Pending
           </Button>
         ) : (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                disabled={isBusy}
-                variant="destructive"
-                className="w-full h-12 font-black text-lg shadow-lg hover:scale-[1.02] active:scale-95 transition-all bg-red-600 hover:bg-red-700"
-              >
-                {isKilling ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Killing...
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="w-4 h-4 mr-2" /> Kill Switch
-                  </>
-                )}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle className="flex items-center gap-2">
-                  <AlertTriangle className="text-red-500 w-5 h-5" /> Are you absolutely sure?
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  This will trigger an automated cancellation request for your <strong>{subscription.name}</strong> subscription. This action cannot be undone via Arbi.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleCancel} className="bg-red-600 hover:bg-red-700 text-white">
-                  Confirm Kill Switch
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <Button 
+            onClick={handleCancel}
+            disabled={isPending}
+            variant="destructive" 
+            className="w-full h-12 font-black text-lg shadow-lg hover:scale-[1.02] active:scale-95 transition-all bg-red-600 hover:bg-red-700"
+          >
+            {isPending ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Killing...
+              </>
+            ) : (
+              <>
+                <Trash2 className="w-4 h-4 mr-2" /> Kill Switch
+              </>
+            )}
+          </Button>
         )}
       </CardFooter>
       {isCancelled && (
